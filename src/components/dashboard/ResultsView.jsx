@@ -1,10 +1,12 @@
-import React, { useRef } from 'react';
-import { ArrowLeft, RefreshCw, Activity, ShieldAlert, ClipboardList, Sparkles, CheckCircle, FileDown } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { ArrowLeft, RefreshCw, Activity, ShieldAlert, ClipboardList, Sparkles, CheckCircle, FileDown, BarChart3 } from 'lucide-react';
 import ScoreCard from '../ui/ScoreCard';
 import RecommendationItem from '../ui/RecommendationItem';
+import SaveModal from '../ui/SaveModal';
 
 export default function ResultsView({ evaluation, recommendations, resetAssessment }) {
   const reportRef = useRef();
+  const [showSaveModal, setShowSaveModal] = useState(false);
 
   const getStatusColor = (status) => {
     if (status === 'RED') return 'bg-red-50 border-red-200 text-red-700';
@@ -18,12 +20,14 @@ export default function ResultsView({ evaluation, recommendations, resetAssessme
     return 'bg-emerald-50/60 border-emerald-200';
   };
 
-  const downloadPDF = () => {
+  const downloadPDF = (name) => {
+    setShowSaveModal(false);
+    if (!name) return;
     import('html2pdf.js').then((html2pdf) => {
       const element = reportRef.current;
       html2pdf.default().set({
         margin: [10, 10],
-        filename: 'digital-scorecard-report.pdf',
+        filename: `${name}.pdf`,
         image: { type: 'jpeg', quality: 0.98 },
         html2canvas: { scale: 2, useCORS: true, logging: false },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
@@ -31,21 +35,46 @@ export default function ResultsView({ evaluation, recommendations, resetAssessme
     });
   };
 
+  const resp = evaluation.responseSummary;
+
   return (
     <div className="w-full space-y-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
       
-      {/* Top Return Utility Navigation */}
       <div className="flex items-center justify-between bg-white px-5 py-3 rounded-2xl border border-slate-200 shadow-sm">
         <button onClick={resetAssessment} className="flex items-center gap-2 text-sm text-indigo-600 hover:text-indigo-800 transition-colors font-semibold group">
           <div className="p-1.5 bg-indigo-50 rounded-lg group-hover:bg-indigo-100 transition-colors"><ArrowLeft className="w-4 h-4" /></div> Retake Assessment
         </button>
-        <button onClick={downloadPDF} className="flex items-center gap-2 text-sm text-slate-600 hover:text-indigo-600 transition-colors font-semibold group">
+        <button onClick={() => setShowSaveModal(true)} className="flex items-center gap-2 text-sm text-slate-600 hover:text-indigo-600 transition-colors font-semibold group">
           <div className="p-1.5 bg-slate-100 rounded-lg group-hover:bg-indigo-100 transition-colors"><FileDown className="w-4 h-4" /></div> Download PDF
         </button>
       </div>
 
       <div ref={reportRef}>
-      {/* Main Calculated 3-Dimension Score Matrix */}
+      {resp && (
+        <section className="bg-white p-6 rounded-3xl border border-slate-200 shadow-lg shadow-slate-200/40">
+          <div className="flex items-start gap-4">
+            <div className="p-2.5 bg-indigo-50 rounded-xl shrink-0">
+              <BarChart3 className="w-6 h-6 text-indigo-600" />
+            </div>
+            <div>
+              <h3 className="text-lg font-bold text-slate-800">Profile Summary</h3>
+              <p className="text-sm text-slate-600 mt-1 leading-relaxed">{resp.summary}</p>
+              <div className="flex flex-wrap gap-4 mt-3">
+                <span className="text-xs font-mono px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-100">
+                  Productivity: {resp.productivityLabel}
+                </span>
+                <span className="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200">
+                  Burnout: {resp.burnoutLabel}
+                </span>
+                <span className="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200">
+                  Boundaries: {resp.wlbLabel}
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <ScoreCard 
           title="Productivity Score" 
@@ -73,13 +102,12 @@ export default function ResultsView({ evaluation, recommendations, resetAssessme
         />
       </section>
 
-      {/* Prescriptive Remedial Interventions Output Panel */}
       <section className="bg-white p-8 rounded-3xl border border-slate-200 shadow-xl shadow-slate-200/40">
         <div className="flex items-center gap-3 border-b border-slate-100 pb-5 mb-6">
-          <div className="p-2 bg-amber-50 rounded-xl">
-            <Sparkles className="w-5 h-5 text-amber-500" />
+          <div className="p-2 bg-indigo-50 rounded-xl">
+            <Sparkles className="w-5 h-5 text-indigo-500" />
           </div>
-          <h3 className="text-lg font-bold text-slate-800">Your Customized Prescriptive Recommendations</h3>
+          <h3 className="text-lg font-bold text-slate-800">Recommendations</h3>
         </div>
 
         <div className="space-y-4">
@@ -88,19 +116,21 @@ export default function ResultsView({ evaluation, recommendations, resetAssessme
               <RecommendationItem key={rec.id} rec={rec} />
             ))
           ) : (
-            <div className="py-12 px-6 text-center text-slate-500 border-2 border-dashed border-emerald-200 bg-emerald-50/30 rounded-3xl flex flex-col items-center gap-4">
-              <div className="p-4 bg-emerald-100 rounded-full">
-                <CheckCircle className="w-10 h-10 text-emerald-600" />
+            <div className="py-12 px-6 text-center text-slate-500 border-2 border-dashed border-slate-200 bg-slate-50/30 rounded-3xl flex flex-col items-center gap-4">
+              <div className="p-4 bg-slate-100 rounded-full">
+                <CheckCircle className="w-10 h-10 text-slate-600" />
               </div>
               <div>
-                <h4 className="text-lg font-bold text-emerald-800 mb-1">Optimal Technical Balance Attained</h4>
-                <p className="text-sm text-emerald-600 max-w-md mx-auto leading-relaxed">Your interactive values sit fully within healthy parameters. No indicators of severe technology over-saturation or burnout strain were captured.</p>
+                <h4 className="text-lg font-bold text-slate-700 mb-1">Balanced Profile</h4>
+                <p className="text-sm text-slate-500 max-w-md mx-auto leading-relaxed">Your scores are within normal range. No specific interventions are indicated at this time.</p>
               </div>
             </div>
           )}
         </div>
       </section>
       </div>
+
+      <SaveModal open={showSaveModal} onClose={() => setShowSaveModal(false)} onConfirm={downloadPDF} />
       
       <div className="text-center pt-4 pb-10">
         <button onClick={resetAssessment} className="inline-flex items-center gap-2 text-sm bg-white border border-slate-200 text-slate-600 hover:text-indigo-600 hover:border-indigo-200 hover:bg-indigo-50 px-6 py-3 rounded-xl transition-all font-bold shadow-sm hover:shadow-md">

@@ -1,73 +1,141 @@
-// Logic engine to evaluate an individual's specific metrics
-export function evaluateIndividualStatus(scores) {
-  const productivityScore = (scores.prodQ1 + scores.prodQ2) / 2;
-  const burnoutScore = (scores.burnQ1 + scores.burnQ2) / 2;
-  const wlbScore = (scores.wlbQ1 + scores.wlbQ2) / 2;
+const SURVEY_BASELINE = {
+  productivity: { mean: 3.10, sd: 0.52 },
+  burnout: { mean: 2.98, sd: 0.43 },
+  wlb: { mean: 3.00, sd: 0.48 }
+};
 
-  // Exact RAG grading rules for individual thresholds
-  let burnoutStatus = 'GREEN';
-  if (burnoutScore >= 4.0) burnoutStatus = 'RED';
-  else if (burnoutScore >= 3.0) burnoutStatus = 'AMBER';
+const PROD_KEYS = ['prodQ1', 'prodQ2', 'prodQ3', 'prodQ4', 'prodQ5', 'prodQ6'];
+const BURN_KEYS = ['burnQ1', 'burnQ2', 'burnQ3', 'burnQ4', 'burnQ5', 'burnQ6', 'burnQ7', 'burnQ8', 'burnQ9'];
+const WLB_KEYS = ['wlbQ1', 'wlbQ2', 'wlbQ3', 'wlbQ4', 'wlbQ5', 'wlbQ6'];
+
+function roundHalf(v) {
+  return Math.round(v * 2) / 2;
+}
+
+function avgValid(arr) {
+  const valid = arr.filter(v => v != null && v >= 1 && v <= 5);
+  if (valid.length === 0) return null;
+  return roundHalf(valid.reduce((a, b) => a + b, 0) / valid.length);
+}
+
+export function evaluateIndividualStatus(scores) {
+  const productivityScore = avgValid(PROD_KEYS.map(k => scores[k])) ?? avgValid(['prodQ1', 'prodQ2'].map(k => scores[k]));
+  const burnoutScore = avgValid(BURN_KEYS.map(k => scores[k])) ?? avgValid(['burnQ1', 'burnQ2'].map(k => scores[k]));
+  const wlbScore = avgValid(WLB_KEYS.map(k => scores[k])) ?? avgValid(['wlbQ1', 'wlbQ2'].map(k => scores[k]));
+
+  const zProd = (productivityScore - SURVEY_BASELINE.productivity.mean) / SURVEY_BASELINE.productivity.sd;
+  const zBurn = (burnoutScore - SURVEY_BASELINE.burnout.mean) / SURVEY_BASELINE.burnout.sd;
+  const zWlb = (wlbScore - SURVEY_BASELINE.wlb.mean) / SURVEY_BASELINE.wlb.sd;
 
   let productivityStatus = 'GREEN';
-  if (productivityScore <= 2.5) productivityStatus = 'RED';
-  else if (productivityScore <= 3.5) productivityStatus = 'AMBER';
+  if (zProd <= -1.0) productivityStatus = 'RED';
+  else if (zProd <= -0.3) productivityStatus = 'AMBER';
+
+  let burnoutStatus = 'GREEN';
+  if (zBurn >= 1.2) burnoutStatus = 'RED';
+  else if (zBurn >= 0.3) burnoutStatus = 'AMBER';
 
   let wlbStatus = 'GREEN';
-  if (wlbScore <= 2.5) wlbStatus = 'RED';
-  else if (wlbScore <= 3.5) wlbStatus = 'AMBER';
+  if (zWlb <= -1.0) wlbStatus = 'RED';
+  else if (zWlb <= -0.3) wlbStatus = 'AMBER';
 
   return {
     productivityScore: parseFloat(productivityScore.toFixed(2)),
     burnoutScore: parseFloat(burnoutScore.toFixed(2)),
     wlbScore: parseFloat(wlbScore.toFixed(2)),
-    burnoutStatus,
+    productivityZ: parseFloat(zProd.toFixed(2)),
+    burnoutZ: parseFloat(zBurn.toFixed(2)),
+    wlbZ: parseFloat(zWlb.toFixed(2)),
     productivityStatus,
-    wlbStatus
+    burnoutStatus,
+    wlbStatus,
+    responseSummary: generateResponseSummary(productivityScore, burnoutScore, wlbScore, zProd, zBurn, zWlb)
+  };
+}
+
+function generateResponseSummary(pScore, bScore, wScore, zProd, zBurn, zWlb) {
+  const overall = ((pScore + (6 - bScore) + wScore) / 3).toFixed(2);
+  const prodDesc = zProd > 0 ? 'above-average task efficiency' : zProd > -0.3 ? 'adequate task efficiency with room to improve' : 'below-average task efficiency requiring intervention';
+  const burnDesc = zBurn < -0.3 ? 'low burnout strain' : zBurn < 0.3 ? 'moderate burnout strain' : 'elevated burnout strain';
+  const wlbDesc = zWlb > 0 ? 'strong boundary management' : zWlb > -0.3 ? 'moderate boundary strength' : 'weak work-life boundaries';
+
+  return {
+    overallScore: overall,
+    summary: `Your profile shows ${prodDesc}, ${burnDesc}, and ${wlbDesc} compared to survey benchmarks.`,
+    productivityLabel: zProd > 0 ? 'Above benchmark' : zProd > -0.3 ? 'At benchmark' : 'Below benchmark',
+    burnoutLabel: zBurn < -0.3 ? 'Low risk' : zBurn < 0.3 ? 'Moderate risk' : 'High risk',
+    wlbLabel: zWlb > 0 ? 'Strong' : zWlb > -0.3 ? 'Moderate' : 'Weak'
   };
 }
 
 export function generatePersonalRecommendations(evaluatedData, userSelection) {
   const recommendations = [];
 
-  if (evaluatedData.burnoutScore >= 3.5) {
+  if (evaluatedData.burnoutZ >= 0.5) {
     recommendations.push({
       id: "IND_REC_01",
-      priority: "CRITICAL",
-      type: "Burnout Strain Interventions",
+      priority: "SUGGESTION 1",
+      type: "Burnout Strain",
       title: "Protect High-Focus Cognitive Blocks",
-      description: "Your exhaustion metrics display structural indicators of virtual meeting and notification saturation. Turn off real-time system alerts (Slack, Teams, Email huddles) for a minimum of two 90-minute intervals daily to protect your energy."
+      description: "Survey data confirms notification fatigue and back-to-back meetings as top burnout drivers (32% of respondents). Turn off real-time alerts (Slack, Teams, Email) for two 90-minute intervals daily."
     });
   }
 
-  if (evaluatedData.wlbScore <= 3.0) {
+  if (evaluatedData.burnoutZ >= 0.3) {
     recommendations.push({
-      id: "IND_REC_02",
-      priority: "HIGH",
-      type: "Boundary Strength Actions",
-      title: "Establish a Strict Digital Sunset",
-      description: "Your responses tracking family interference demonstrate boundary blending. Configure your professional communication tools to snooze notifications after standard business hours, and explicitly decline evening meeting invites."
+      id: "IND_REC_01b",
+      priority: "SUGGESTION 2",
+      type: "Communication Load",
+      title: "Reduce After-Hours Communication",
+      description: "Respondents with lower after-hours message frequency (ratings 1-2) showed 8% higher productivity and 7% lower burnout. Snooze notifications after logout and use scheduled send."
     });
   }
 
-  if (evaluatedData.productivityScore <= 3.5) {
+  if (evaluatedData.wlbZ <= -0.5) {
     recommendations.push({
       id: "IND_REC_03",
-      priority: "MEDIUM",
-      type: "Task Performance Optimization",
-      title: "Consolidate Disjointed App Context Switching",
-      description: "If communication tools or context switching are impacting your focus, establish asynchronous update protocols with your manager (e.g., written end-of-day logs) rather than relying on back-to-back status check syncs."
+      priority: "SUGGESTION 3",
+      type: "Work-Life Balance",
+      title: "Establish a Digital Sunset",
+      description: "45% of survey respondents cited disconnecting after hours as their primary challenge. Configure communication tools to snooze notifications after business hours."
     });
   }
 
-  // Inject a personal action card matching what the user indicated they need help with
+  if (evaluatedData.productivityZ <= -0.5) {
+    recommendations.push({
+      id: "IND_REC_04",
+      priority: "SUGGESTION 4",
+      type: "Task Performance",
+      title: "Consolidate App Context Switching",
+      description: "'I complete tasks on time' scored lowest across all productivity items (avg 2.85/5). Use async update protocols (written end-of-day logs) instead of back-to-back status syncs."
+    });
+  }
+
+  if (evaluatedData.productivityZ <= -0.3 && evaluatedData.burnoutZ >= 0) {
+    recommendations.push({
+      id: "IND_REC_05",
+      priority: "SUGGESTION 5",
+      type: "Meeting Load",
+      title: "Audit Meeting Density",
+      description: "Hybrid workers reported highest productivity (3.14) and lowest burnout (2.87). If attending 5+ meetings daily, propose converting status updates to async threads."
+    });
+  }
+
   if (userSelection) {
+    const preferenceAdvice = {
+      "Fewer meetings": "Propose moving daily standups to async text and auditing meeting invites for essential attendance only.",
+      "No-meeting blocks": "Advocate for protected morning blocks (e.g., 9am-12pm) for deep work.",
+      "Reduced after-hours messages": "Request a team charter prohibiting non-urgent messages after 6pm with scheduled send defaults.",
+      "Better communication guidelines": "Push for a documented protocol specifying which channel to use for each type of update.",
+      "Flexible work hours": "Propose core collaboration hours (11am-3pm) with flexible start/end times around peak focus windows.",
+      "Better mental health support": "Advocate for mental health days, counseling benefits, and manager training on burnout signals."
+    };
     recommendations.push({
       id: "IND_USER_WISH",
-      priority: "PERSONAL WORKPLACE FIX",
-      type: "Your Stated Improvement Area",
-      title: `Action Path: Advocate for ${userSelection}`,
-      description: `You indicated that incorporating '${userSelection}' would significantly improve your day-to-day workflow. Share these calculated diagnostic balance numbers with your manager to design healthier boundaries for your role.`
+      priority: "YOUR CHOICE",
+      type: "Stated Improvement Area",
+      title: `Action Path: ${userSelection}`,
+      description: `You indicated '${userSelection}' would improve your workflow. ${preferenceAdvice[userSelection] || "Share these scores with your manager to design healthier boundaries."}`
     });
   }
 
