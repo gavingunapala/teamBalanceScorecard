@@ -1,34 +1,26 @@
-# Employee Tech-Balance Scorecard — System Diagram & Flowchart
+# Employee Tech Balance — System Diagram
 
-**M.Sc. IS Research (IT6010) — SLIIT Computing Faculty**
-
----
-
-## 1. System Architecture
-
-```mermaid
-graph LR
-    U["User"] --> AF["Assessment Form\n6 Sliders + Preference"]
-    AF --> IE["Logic Engine\nevaluateIndividualStatus()"]
-    IE --> GR["Recommendation Engine\ngeneratePersonalRecommendations()"]
-    GR --> RV["Results View\n3 Scorecards + Recommendations"]
-```
-
----
-
-## 2. Flowchart
+## Assessment and scoring flow
 
 ```mermaid
 flowchart TD
-    S(("Start")) --> F["Fill Assessment Form\n(6 questions × 1-5 scale)"]
-    F --> P["Select Improvement Preference"]
-    P --> C{"Submit?"}
-    C -->|No| F
-    C -->|Yes| E["Evaluate Scores\n(Average each dimension)"]
-    E --> T["Apply RAG Thresholds\nRED / AMBER / GREEN"]
-    T --> R["Generate Recommendations\n(Rule-based + Preference)"]
-    R --> D["Display Scorecard\n3 Scores + Intervention List"]
-    D --> Q{"Retake?"}
-    Q -->|Yes| F
-    Q -->|No| D
+    U[Participant] --> F[Complete thesis questionnaire items]
+    F --> C[Complete meeting, daily technology hours, and after-hours message measures]
+    C --> V{All required responses present?}
+    V -->|No| F
+    V -->|Yes| S[Score productivity, full burnout, adjusted burnout, and work-life balance]
+    S --> P[Standardize the three technology factors from the quantitative CSV]
+    S --> N[Read notification overload from the burnout item]
+    P --> T[Standardize notification overload from the quantitative CSV]
+    N --> T
+    T --> TP[Calculate four-factor mean z-score and sample comparison]
+    TP --> R[Generate provisional, evidence-linked discussion prompts]
+    R --> O[Display scorecard and limitations]
 ```
+
+## Implementation notes
+
+- Productivity, burnout, and work-life balance use the thesis item sets and reverse-scoring rules.
+- The full burnout score includes notification overload. The adjusted six-item score excludes it and is reserved for the regression outcome defined in the thesis.
+- The technology-pressure composite uses meeting frequency, daily technology hours, notification overload, and after-hours message frequency. Its factor references and composite distribution are calculated from the 90-row quantitative CSV.
+- Green/Amber/Red statuses and recommendation trigger values are provisional prototype rules, not validated thresholds.

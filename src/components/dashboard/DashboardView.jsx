@@ -6,10 +6,15 @@ import AssessmentForm from './AssessmentForm';
 import ResultsView from './ResultsView';
 
 const DEFAULT_FORM = {
-  prodQ1: 3, prodQ2: 3, prodQ3: 3, prodQ4: 3, prodQ5: 3, prodQ6: 3,
-  burnQ1: 3, burnQ2: 3, burnQ3: 3, burnQ4: 3, burnQ5: 3, burnQ6: 3, burnQ7: 3, burnQ8: 3, burnQ9: 3,
-  wlbQ1: 3, wlbQ2: 3, wlbQ3: 3, wlbQ4: 3, wlbQ5: 3, wlbQ6: 3,
-  userPreference: "Fewer meetings"
+  prodQ1: null, prodQ2: null, prodQ3: null, prodQ4: null, prodQ5: null, prodQ6: null,
+  prodMeetingInterruptions: null, prodMeetingDelays: null,
+  burnQ3: null, burnQ4: null, burnQ5: null, burnQ6: null, burnQ7: null, burnQ8: null, burnQ9: null,
+  wlbQ1: null, wlbQ2: null, wlbQ3: null, wlbQ4: null, wlbQ5: null, wlbQ6: null,
+  meetingFrequency: '',
+  dailyTechnologyHours: '',
+  afterHoursMessageFrequency: '',
+  afterHoursReplyExpectation: '',
+  userPreference: ''
 };
 
 export default function DashboardView() {
@@ -17,17 +22,27 @@ export default function DashboardView() {
   const [formData, setFormData] = useState(DEFAULT_FORM);
   const [evaluation, setEvaluation] = useState(null);
   const [recommendations, setRecommendations] = useState([]);
-
+  const [validationError, setValidationError] = useState('');
   const handleSliderChange = (key, val) => {
     setFormData(prev => ({ ...prev, [key]: parseInt(val) }));
   };
 
-  const handleSelectChange = (val) => {
-    setFormData(prev => ({ ...prev, userPreference: val }));
+  const handleFieldChange = (key, value) => {
+    setFormData(prev => ({ ...prev, [key]: value }));
   };
 
   const processAssessment = (e) => {
     e.preventDefault();
+    const requiredItems = [
+      'prodQ1', 'prodQ2', 'prodQ3', 'prodMeetingInterruptions', 'prodQ4', 'prodQ5', 'prodQ6', 'prodMeetingDelays',
+      'burnQ3', 'burnQ4', 'burnQ5', 'burnQ6', 'burnQ7', 'burnQ8', 'burnQ9',
+      'wlbQ1', 'wlbQ2', 'wlbQ3', 'wlbQ4', 'wlbQ5', 'wlbQ6',
+    ];
+    if (requiredItems.some((key) => formData[key] == null)) {
+      setValidationError('Please answer every productivity, burnout, and work-life balance item before viewing the scorecard.');
+      return;
+    }
+    setValidationError('');
     const evaluatedData = evaluateIndividualStatus(formData);
     const generatedRecs = generatePersonalRecommendations(evaluatedData, formData.userPreference);
     
@@ -41,6 +56,7 @@ export default function DashboardView() {
     setEvaluation(null);
     setRecommendations([]);
     setFormSubmitted(false);
+    setValidationError('');
   };
 
   return (
@@ -53,8 +69,9 @@ export default function DashboardView() {
           <AssessmentForm 
             formData={formData}
             handleSliderChange={handleSliderChange}
-            handleSelectChange={handleSelectChange}
+            handleFieldChange={handleFieldChange}
             processAssessment={processAssessment}
+            validationError={validationError}
           />
         ) : (
           <ResultsView 

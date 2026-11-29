@@ -25,10 +25,10 @@
   <div class="diagram-box">
     <pre class="mermaid">
       graph LR
-        U["User"] --> AF["Assessment Form<br/>6 Sliders + Preference"]
-        AF --> IE["Logic Engine<br/>evaluateIndividualStatus()"]
-        IE --> GR["Recommendation Engine<br/>generatePersonalRecommendations()"]
-        GR --> RV["Results View<br/>3 Scorecards + Recommendations"]
+        U["Participant"] --> AF["Thesis Questionnaire<br/>21 composite items + context measures"]
+        AF --> IE["Logic Engine<br/>Thesis composite scoring"]
+        IE --> GR["Evidence-linked recommendations<br/>Provisional prototype rules"]
+        GR --> RV["Results View<br/>Outcome scores + technology-pressure factors"]
     </pre>
   </div>
 
@@ -36,21 +36,20 @@
   <div class="diagram-box">
     <pre class="mermaid">
       flowchart TD
-        S(("Start")) --> F["Fill Assessment Form<br/>(6 questions × 1-5 scale)"]
-        F --> P["Select Improvement Preference"]
-        P --> C{"Submit?"}
-        C -->|No| F
-        C -->|Yes| E["Evaluate Scores<br/>(Average each dimension)"]
-        E --> T["Apply RAG Thresholds<br/>RED / AMBER / GREEN"]
-        T --> R["Generate Recommendations<br/>(Rule-based + Preference)"]
-        R --> D["Display Scorecard<br/>3 Scores + Intervention List"]
+        S(("Start")) --> F["Complete thesis items and technology-pressure factors"]
+        F --> V{"Required responses present?"}
+        V -->|No| F
+        V -->|Yes| E["Calculate outcome composites and standardize all four technology factors from the 90-response CSV"]
+        E --> TP["Calculate four-factor mean z-score and sample comparison"]
+        TP --> R
+        R --> D["Display scores, components, and limitations"]
         D --> Q{"Retake?"}
         Q -->|Yes| F
         Q -->|No| D
     </pre>
   </div>
 
-  <div class="footer">SLIIT Computing Faculty — M.Sc. IS Research Project Artifact (IT6010)</div>
+  <div class="footer"></div>
 </div>
 <script>mermaid.initialize({startOnLoad:true,theme:'base',themeVariables:{primaryColor:'#6366f1',primaryBorderColor:'#4338ca',primaryTextColor:'#1e293b',lineColor:'#94a3b8',fontSize:'14px'}});</script>
 </body>

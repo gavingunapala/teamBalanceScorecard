@@ -15,6 +15,7 @@ export default function RecommendationItem({ rec }) {
           </span>
         </div>
         <p className="text-xs text-slate-500 font-semibold mb-2 tracking-wide uppercase">{rec.type}</p>
+        {rec.evidence && <p className="mb-2 text-xs leading-relaxed text-indigo-700"><span className="font-semibold">Evidence:</span> {rec.evidence}</p>}
         <p className="text-sm text-slate-600 leading-relaxed group-hover:text-slate-700 transition-colors">{rec.description}</p>
       </div>
     </div>

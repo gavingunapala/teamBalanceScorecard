@@ -1,0 +1,35 @@
+{
+  "sampleSize": 149,
+  "productivity": {
+    "mean": 3.63087248,
+    "sd": 0.53554712
+  },
+  "burnout": {
+    "mean": 2.9050815,
+    "sd": 0.74167762
+  },
+  "wlb": {
+    "mean": 3.39149888,
+    "sd": 0.58667837
+  },
+  "meetingFrequency": {
+    "mean": 1.8590604,
+    "sd": 0.62622997
+  },
+  "dailyTechnologyHours": {
+    "mean": 6.47651007,
+    "sd": 1.33853436
+  },
+  "afterHoursMessageFrequency": {
+    "mean": 1.97986577,
+    "sd": 1.06840244
+  },
+  "notificationOverload": {
+    "mean": 2.81208054,
+    "sd": 0.88048764
+  },
+  "pressureComposite": {
+    "mean": 0,
+    "sd": 0.80519766
+  }
+}

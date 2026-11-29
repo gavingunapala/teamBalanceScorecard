@@ -1,189 +1,223 @@
 import React from 'react';
-import { ClipboardList, ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ClipboardList } from 'lucide-react';
 
-const colors = {
-  indigo: { track: '#6366f1', bg: '#eef2ff', text: '#4338ca', border: '#c7d2fe' },
-  slate:  { track: '#64748b', bg: '#f1f5f9', text: '#475569', border: '#cbd5e1' },
-  violet: { track: '#8b5cf6', bg: '#f5f3ff', text: '#6d28d9', border: '#ddd6fe' },
-};
-
-const sliderLabels = [
-  { value: 1, label: 'Strongly Disagree' },
-  { value: 2, label: 'Disagree' },
-  { value: 3, label: 'Neutral' },
-  { value: 4, label: 'Agree' },
-  { value: 5, label: 'Strongly Agree' },
+const agreementLabels = [
+  'Strongly Disagree',
+  'Disagree',
+  'Neutral',
+  'Agree',
+  'Strongly Agree',
 ];
 
-export default function AssessmentForm({ formData, handleSliderChange, handleSelectChange, processAssessment }) {
-  const renderSlider = (key, value, accent) => {
-    const c = colors[accent];
-    const pct = (value - 1) * 25;
-    const currentLabel = sliderLabels.find(s => s.value === value)?.label;
-    return (
-      <div className="space-y-2">
-        <div className="flex items-center gap-4">
-          <input
-            type="range" min="1" max="5" step="1"
-            value={value}
-            onChange={(e) => handleSliderChange(key, e.target.value)}
-            className="w-full h-2 bg-slate-200 rounded-lg cursor-pointer appearance-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:shadow-md"
-            style={{
-              background: `linear-gradient(to right, ${c.track} ${pct}%, #e2e8f0 ${pct}%)`,
-              accentColor: c.track,
-            }}
-          />
-          <span
-            className="font-mono px-3 py-1.5 rounded-lg text-base font-bold w-24 text-center shadow-sm shrink-0 text-xs"
-            style={{ backgroundColor: c.bg, color: c.text, border: `1px solid ${c.border}` }}
-          >
-            {currentLabel}
-          </span>
-        </div>
-      </div>
-    );
-  };
+const productivityQuestions = [
+  { key: 'prodQ1', label: 'Remote-work tools help me complete my work faster.' },
+  { key: 'prodQ2', label: 'I can focus effectively while working remotely.' },
+  { key: 'prodQ3', label: 'Virtual collaboration tools improve team productivity.' },
+  { key: 'prodMeetingInterruptions', label: 'Frequent meetings interrupt my work.', reverse: true },
+  { key: 'prodQ4', label: 'I complete my tasks on time.' },
+  { key: 'prodQ5', label: 'I feel productive in my current remote or hybrid work arrangement.' },
+  { key: 'prodQ6', label: 'Communication tools help me collaborate effectively.' },
+  { key: 'prodMeetingDelays', label: 'I experience delays because of too many meetings.', reverse: true },
+];
+
+const burnoutQuestions = [
+  { key: 'burnQ3', label: 'I feel mentally exhausted after work.' },
+  { key: 'burnQ4', label: 'I feel overwhelmed by work notifications.' },
+  { key: 'burnQ5', label: 'Back-to-back meetings drain my energy.' },
+  { key: 'burnQ6', label: 'I struggle to disconnect from work.' },
+  { key: 'burnQ7', label: 'I feel stressed due to constant communication.' },
+  { key: 'burnQ8', label: 'I feel emotionally tired because of remote work.' },
+  { key: 'burnQ9', label: 'I feel burned out because of remote-work expectations.' },
+];
+
+const workLifeQuestions = [
+  { key: 'wlbQ1', label: 'I can maintain a healthy balance between work and personal life.' },
+  { key: 'wlbQ2', label: 'I have enough personal time after work.' },
+  { key: 'wlbQ3', label: 'Remote work improves my flexibility.' },
+  { key: 'wlbQ4', label: 'My job interferes with my family or personal activities.', reverse: true },
+  { key: 'wlbQ5', label: 'My organization supports work-life balance.' },
+  { key: 'wlbQ6', label: 'I feel healthy in my current work arrangement.' },
+];
+
+const preferenceOptions = [
+  'Fewer meetings',
+  'No-meeting blocks',
+  'Reduced after-hours messages',
+  'Better communication guidelines',
+  'Flexible work hours',
+  'Better mental health support',
+];
+
+function QuestionCard({ question, value, onChange, color }) {
+  const accent = color === 'blue' ? '#2563eb' : color === 'indigo' ? '#4f46e5' : color === 'violet' ? '#7c3aed' : '#64748b';
+  const labels = agreementLabels;
 
   return (
-    <div className="bg-white p-8 md:p-10 rounded-3xl border border-slate-100 w-full shadow-2xl shadow-slate-200/50 transform transition-all duration-500">
-      <div className="flex items-center gap-3 border-b border-slate-100 pb-5 mb-8">
-        <div className="p-2.5 bg-indigo-50 rounded-xl">
-          <ClipboardList className="w-6 h-6 text-indigo-600" />
+    <div className="space-y-3 rounded-xl border border-slate-200/70 bg-white p-5">
+      <label htmlFor={question.key} className="block text-sm font-medium leading-relaxed text-slate-700">
+        {question.label}
+        {question.reverse && <span className="ml-1 text-xs font-semibold text-slate-500">(reverse scored)</span>}
+      </label>
+      <fieldset>
+        <legend className="sr-only">Choose an agreement level for: {question.label}</legend>
+        <div className="grid grid-cols-5 gap-2" role="radiogroup" aria-label={question.label}>
+          {labels.map((answer, index) => {
+            const option = index + 1;
+            const selected = Number(value) === option;
+            return (
+              <label key={option} className="relative block cursor-pointer">
+                <input
+                  id={option === 1 ? question.key : `${question.key}-${option}`}
+                  className="peer sr-only"
+                  type="radio"
+                  name={question.key}
+                  value={option}
+                  checked={selected}
+                  required
+                  aria-label={`${option}: ${answer}`}
+                  onChange={(event) => onChange(question.key, event.target.value)}
+                />
+                <span className={`flex min-h-12 flex-col items-center justify-center rounded-lg border-2 px-2 py-2 text-sm font-bold transition-colors peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 ${selected ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:bg-indigo-50'}`} style={selected ? { borderColor: accent, backgroundColor: accent } : undefined}>
+                  <span>{option}</span>
+                  <span className="sr-only">{answer}</span>
+                </span>
+              </label>
+            );
+          })}
         </div>
+        <div className="mt-2 flex justify-between text-[10px] text-slate-500">
+          <span>1 · Strongly Disagree</span><span>5 · Strongly Agree</span>
+        </div>
+        <p className="sr-only" aria-live="polite">{value == null ? 'No response selected' : `Selected ${value}, ${labels[Number(value) - 1]}`}</p>
+      </fieldset>
+    </div>
+  );
+}
+
+function Section({ title, count, color, questions, formData, onSliderChange }) {
+  const headingColor = color === 'blue' ? 'text-blue-700 border-blue-200' : color === 'indigo' ? 'text-indigo-700 border-indigo-200' : color === 'violet' ? 'text-violet-700 border-violet-200' : 'text-slate-700 border-slate-300';
+  return (
+    <section className="space-y-4">
+      <h3 className={`flex items-center gap-3 border-b-2 pb-3 text-sm font-bold ${headingColor}`}>
+        <span className="h-3 w-3 shrink-0 rounded-full bg-current" />
+        <span>{title} ({count} items)</span>
+      </h3>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {questions.map((question) => (
+          <QuestionCard key={question.key} question={question} value={formData[question.key]} onChange={onSliderChange} color={color} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function SelectField({ id, label, value, onChange, options, placeholder, required = true, hint }) {
+  return (
+    <div className="space-y-2">
+      <label htmlFor={id} className="block text-sm font-semibold text-slate-700">{label}</label>
+      <select
+        id={id}
+        value={value}
+        required={required}
+        onChange={(event) => onChange(id, event.target.value)}
+        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+      >
+        <option value="" disabled>{placeholder || 'Select an answer'}</option>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>{option.label}</option>
+        ))}
+      </select>
+      {hint && <p className="text-xs leading-relaxed text-slate-500">{hint}</p>}
+    </div>
+  );
+}
+
+function NumberField({ id, label, value, onChange, hint }) {
+  return (
+    <div className="space-y-2">
+      <label htmlFor={id} className="block text-sm font-semibold text-slate-700">{label}</label>
+      <input
+        id={id}
+        type="number"
+        min="0"
+        max="24"
+        step="0.5"
+        required
+        value={value}
+        onChange={(event) => onChange(id, event.target.value)}
+        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+      />
+      {hint && <p className="text-xs leading-relaxed text-slate-500">{hint}</p>}
+    </div>
+  );
+}
+
+export default function AssessmentForm({ formData, handleSliderChange, handleFieldChange, processAssessment, validationError }) {
+  const frequencyOptions = [
+    { value: '1', label: '0–1 meetings per day' },
+    { value: '2', label: '2–4 meetings per day' },
+    { value: '3', label: '5–7 meetings per day' },
+  ];
+  const frequencyScale = [
+    { value: '1', label: 'Never' },
+    { value: '2', label: 'Rarely' },
+    { value: '3', label: 'Sometimes' },
+    { value: '4', label: 'Often' },
+    { value: '5', label: 'Very often' },
+  ];
+
+  return (
+    <div className="w-full rounded-3xl border border-slate-100 bg-white p-6 shadow-2xl shadow-slate-200/50 md:p-10">
+      <div className="mb-8 flex items-center gap-3 border-b border-slate-100 pb-5">
+        <div className="rounded-xl bg-indigo-50 p-2.5"><ClipboardList className="h-6 w-6 text-indigo-600" /></div>
         <div>
-          <h2 className="text-xl font-bold text-slate-800">Comprehensive Digital Balance Diagnostic</h2>
-          <p className="text-sm text-slate-500 mt-0.5">Assess your workplace technology interactions across 21 indicators mapped to Productivity, Burnout, and Work-Life Balance.</p>
+          <h2 className="text-xl font-bold text-slate-800">Team Tech Balance Scorecard</h2>
+          <p className="mt-1 text-sm text-slate-500">Data collection across remote-work technology usage, productivity, burnout and mental exhaustion, and work-life balance.</p>
         </div>
       </div>
 
       <form onSubmit={processAssessment} className="space-y-10">
-        {/* Productivity Blocks */}
-        <div className="space-y-6">
-          <h3 className="text-indigo-700 font-bold text-sm pb-3 border-b-2 border-indigo-200 flex items-center gap-3">
-            <span className="w-3 h-3 rounded-full bg-indigo-500 shrink-0"></span> <span>Dimension 1: Task Productivity (6 items)</span>
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-3 p-5 bg-indigo-50/40 rounded-xl border border-indigo-100/50">
-              <label className="text-slate-700 block font-medium leading-relaxed text-sm">1. Remote work tools (Zoom, Slack, Teams) help me complete my work faster.</label>
-              {renderSlider('prodQ1', formData.prodQ1, 'indigo')}
-            </div>
-            <div className="space-y-3 p-5 bg-indigo-50/40 rounded-xl border border-indigo-100/50">
-              <label className="text-slate-700 block font-medium leading-relaxed text-sm">2. I can focus effectively while working remotely.</label>
-              {renderSlider('prodQ2', formData.prodQ2, 'indigo')}
-            </div>
-            <div className="space-y-3 p-5 bg-indigo-50/40 rounded-xl border border-indigo-100/50">
-              <label className="text-slate-700 block font-medium leading-relaxed text-sm">3. Virtual collaboration tools improve team productivity.</label>
-              {renderSlider('prodQ3', formData.prodQ3, 'indigo')}
-            </div>
-            <div className="space-y-3 p-5 bg-indigo-50/40 rounded-xl border border-indigo-100/50">
-              <label className="text-slate-700 block font-medium leading-relaxed text-sm">4. I complete my tasks on time.</label>
-              {renderSlider('prodQ4', formData.prodQ4, 'indigo')}
-            </div>
-            <div className="space-y-3 p-5 bg-indigo-50/40 rounded-xl border border-indigo-100/50">
-              <label className="text-slate-700 block font-medium leading-relaxed text-sm">5. I feel productive in my current remote/hybrid work environment.</label>
-              {renderSlider('prodQ5', formData.prodQ5, 'indigo')}
-            </div>
-            <div className="space-y-3 p-5 bg-indigo-50/40 rounded-xl border border-indigo-100/50">
-              <label className="text-slate-700 block font-medium leading-relaxed text-sm">6. Communication tools help me collaborate effectively.</label>
-              {renderSlider('prodQ6', formData.prodQ6, 'indigo')}
-            </div>
-          </div>
-        </div>
+        <Section title="Productivity Measurement" count={8} color="indigo" questions={productivityQuestions} formData={formData} onSliderChange={handleSliderChange} />
+        <Section title="Burnout & Mental Exhaustion" count={7} color="slate" questions={burnoutQuestions} formData={formData} onSliderChange={handleSliderChange} />
+        <Section title="Work-Life Balance" count={6} color="violet" questions={workLifeQuestions} formData={formData} onSliderChange={handleSliderChange} />
 
-        {/* Burnout Strain Blocks */}
-        <div className="space-y-6">
-          <h3 className="text-slate-700 font-bold text-sm pb-3 border-b-2 border-slate-300 flex items-center gap-3">
-            <span className="w-3 h-3 rounded-full bg-slate-400 shrink-0"></span> <span>Dimension 2: Occupational Burnout Strain (9 items)</span>
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-3 p-5 bg-slate-50/40 rounded-xl border border-slate-200/50">
-              <label className="text-slate-700 block font-medium leading-relaxed text-sm">1. Frequent meetings interrupt my work.</label>
-              {renderSlider('burnQ1', formData.burnQ1, 'slate')}
-            </div>
-            <div className="space-y-3 p-5 bg-slate-50/40 rounded-xl border border-slate-200/50">
-              <label className="text-slate-700 block font-medium leading-relaxed text-sm">2. I experience delays because of too many meetings.</label>
-              {renderSlider('burnQ2', formData.burnQ2, 'slate')}
-            </div>
-            <div className="space-y-3 p-5 bg-slate-50/40 rounded-xl border border-slate-200/50">
-              <label className="text-slate-700 block font-medium leading-relaxed text-sm">3. I feel mentally exhausted after work.</label>
-              {renderSlider('burnQ3', formData.burnQ3, 'slate')}
-            </div>
-            <div className="space-y-3 p-5 bg-slate-50/40 rounded-xl border border-slate-200/50">
-              <label className="text-slate-700 block font-medium leading-relaxed text-sm">4. I feel overwhelmed by work notifications.</label>
-              {renderSlider('burnQ4', formData.burnQ4, 'slate')}
-            </div>
-            <div className="space-y-3 p-5 bg-slate-50/40 rounded-xl border border-slate-200/50">
-              <label className="text-slate-700 block font-medium leading-relaxed text-sm">5. Back-to-back meetings drain my energy.</label>
-              {renderSlider('burnQ5', formData.burnQ5, 'slate')}
-            </div>
-            <div className="space-y-3 p-5 bg-slate-50/40 rounded-xl border border-slate-200/50">
-              <label className="text-slate-700 block font-medium leading-relaxed text-sm">6. I struggle to disconnect from work.</label>
-              {renderSlider('burnQ6', formData.burnQ6, 'slate')}
-            </div>
-            <div className="space-y-3 p-5 bg-slate-50/40 rounded-xl border border-slate-200/50">
-              <label className="text-slate-700 block font-medium leading-relaxed text-sm">7. I feel stressed due to constant communication.</label>
-              {renderSlider('burnQ7', formData.burnQ7, 'slate')}
-            </div>
-            <div className="space-y-3 p-5 bg-slate-50/40 rounded-xl border border-slate-200/50">
-              <label className="text-slate-700 block font-medium leading-relaxed text-sm">8. I feel emotionally tired because of remote work.</label>
-              {renderSlider('burnQ8', formData.burnQ8, 'slate')}
-            </div>
-            <div className="space-y-3 p-5 bg-slate-50/40 rounded-xl border border-slate-200/50">
-              <label className="text-slate-700 block font-medium leading-relaxed text-sm">9. I feel burned out because of remote work expectations.</label>
-              {renderSlider('burnQ9', formData.burnQ9, 'slate')}
-            </div>
+        <section className="space-y-5 border-t border-slate-100 pt-7">
+          <div>
+            <h3 className="text-sm font-bold text-slate-800">Thesis Technology-Pressure Measures</h3>
+            <p className="mt-1 text-xs text-slate-500">Meeting frequency, daily technology hours, notification overload (the burnout item above), and after-hours message frequency are the four thesis factors. Notification overload is asked once and used in the full burnout composite, as in the thesis questionnaire.</p>
           </div>
-        </div>
-
-        {/* Work-Life Balance Blocks */}
-        <div className="space-y-6">
-          <h3 className="text-violet-700 font-bold text-sm pb-3 border-b-2 border-violet-200 flex items-center gap-3">
-            <span className="w-3 h-3 rounded-full bg-violet-400 shrink-0"></span> <span>Dimension 3: Work-Life Balance Strength (6 items)</span>
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-3 p-5 bg-violet-50/40 rounded-xl border border-violet-100/50">
-              <label className="text-slate-700 block font-medium leading-relaxed text-sm">1. I can maintain a healthy balance between work and personal life.</label>
-              {renderSlider('wlbQ1', formData.wlbQ1, 'violet')}
-            </div>
-            <div className="space-y-3 p-5 bg-violet-50/40 rounded-xl border border-violet-100/50">
-              <label className="text-slate-700 block font-medium leading-relaxed text-sm">2. I have enough personal time after work.</label>
-              {renderSlider('wlbQ2', formData.wlbQ2, 'violet')}
-            </div>
-            <div className="space-y-3 p-5 bg-violet-50/40 rounded-xl border border-violet-100/50">
-              <label className="text-slate-700 block font-medium leading-relaxed text-sm">3. Remote work improves my flexibility.</label>
-              {renderSlider('wlbQ3', formData.wlbQ3, 'violet')}
-            </div>
-            <div className="space-y-3 p-5 bg-violet-50/40 rounded-xl border border-violet-100/50">
-              <label className="text-slate-700 block font-medium leading-relaxed text-sm">4. My job interferes with my family/personal activities. (reversed)</label>
-              {renderSlider('wlbQ4', formData.wlbQ4, 'violet')}
-            </div>
-            <div className="space-y-3 p-5 bg-violet-50/40 rounded-xl border border-violet-100/50">
-              <label className="text-slate-700 block font-medium leading-relaxed text-sm">5. My organization supports work-life balance.</label>
-              {renderSlider('wlbQ5', formData.wlbQ5, 'violet')}
-            </div>
-            <div className="space-y-3 p-5 bg-violet-50/40 rounded-xl border border-violet-100/50">
-              <label className="text-slate-700 block font-medium leading-relaxed text-sm">6. I feel healthy in my current work arrangement.</label>
-              {renderSlider('wlbQ6', formData.wlbQ6, 'violet')}
-            </div>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <SelectField id="meetingFrequency" label="How many virtual meetings do you attend per day?" value={formData.meetingFrequency} onChange={handleFieldChange} options={frequencyOptions} />
+            <NumberField
+              id="dailyTechnologyHours"
+              label="How many hours per day do you use remote-work tools?"
+              value={formData.dailyTechnologyHours}
+              onChange={handleFieldChange}
+              hint="Enter a number of hours from 0 to 24."
+            />
+            <SelectField id="afterHoursMessageFrequency" label="How often do you receive work messages after working hours?" value={formData.afterHoursMessageFrequency} onChange={handleFieldChange} options={frequencyScale} hint="Consider frequency separately from whether a message is urgent or part of on-call work." />
+            <SelectField id="afterHoursReplyExpectation" label="How often are you expected to reply after working hours?" value={formData.afterHoursReplyExpectation} onChange={handleFieldChange} options={[
+              { value: 'never', label: 'Never' },
+              { value: 'rarely', label: 'Rarely' },
+              { value: 'sometimes', label: 'Sometimes' },
+              { value: 'often', label: 'Often' },
+              { value: 'always', label: 'Always' },
+            ]} hint="Context only; this answer is used to tailor discussion recommendations." />
           </div>
-        </div>
+        </section>
 
-        {/* Prescriptive Preferences */}
-        <div className="space-y-4 pt-6 border-t border-slate-100">
-          <label className="text-slate-700 block font-semibold">Which organizational support policy would improve your daily work experience most?</label>
-          <select value={formData.userPreference} onChange={(e) => handleSelectChange(e.target.value)} className="w-full max-w-lg bg-white border border-slate-300 px-4 py-3.5 rounded-xl text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all shadow-sm hover:border-slate-400 cursor-pointer">
-            <option value="Fewer meetings">Fewer meetings (Reduced meeting density)</option>
-            <option value="No-meeting blocks">No-meeting blocks (Guaranteed deep work windows)</option>
-            <option value="Reduced after-hours messages">Reduced after-hours messages (Strict digital separation)</option>
-            <option value="Better communication guidelines">Better communication guidelines (Clear async protocol)</option>
-            <option value="Flexible work hours">Flexible work hours (Core hours + autonomy)</option>
-            <option value="Better mental health support">Better mental health support (Counseling & rest days)</option>
+        <section className="space-y-3 border-t border-slate-100 pt-7">
+          <label htmlFor="userPreference" className="block text-sm font-semibold text-slate-700">Which change would improve your work experience most?</label>
+          <select id="userPreference" required value={formData.userPreference} onChange={(event) => handleFieldChange('userPreference', event.target.value)} className="w-full max-w-xl rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+            <option value="" disabled>Select an improvement area</option>
+            {preferenceOptions.map((option) => <option key={option} value={option}>{option}</option>)}
           </select>
-        </div>
+        </section>
 
-        <div className="pt-4">
-          <button type="submit" className="w-full md:w-auto md:min-w-[280px] flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-bold py-4 px-8 rounded-xl transition-all duration-300 shadow-lg shadow-indigo-200 hover:shadow-indigo-300 tracking-wide transform hover:-translate-y-0.5 text-[15px]">
-            Analyze My Digital Scorecard <ArrowLeft className="w-4 h-4 rotate-180" />
+        <div className="border-t border-slate-100 pt-5">
+          {validationError && <p role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{validationError}</p>}
+          <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 px-8 py-4 text-[15px] font-bold tracking-wide text-white shadow-lg shadow-indigo-200 transition-all hover:-translate-y-0.5 hover:from-indigo-700 hover:to-blue-700 md:w-auto md:min-w-[280px]">
+            View scorecard <ArrowLeft className="h-4 w-4 rotate-180" />
           </button>
         </div>
       </form>
